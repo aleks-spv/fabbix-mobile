@@ -67,6 +67,7 @@
     <string name="export_success">Exported %1$d servers</string>
     <string name="export_error">Export error: %1$s</string>
     <string name="import_success">Imported %1$d servers</string>
+    <string name="import_bad_file">This file is damaged or was not exported from Fabbix Mobile</string>
     <string name="import_error">Import error: %1$s</string>
     <string name="ssl_ignored">SSL not verified</string>
     <string name="host_disabled">disabled</string>

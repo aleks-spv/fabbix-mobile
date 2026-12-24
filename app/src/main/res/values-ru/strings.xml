@@ -66,6 +66,7 @@
     <string name="export_success">Экспортировано серверов: %1$d</string>
     <string name="export_error">Ошибка экспорта: %1$s</string>
     <string name="import_success">Импортировано серверов: %1$d</string>
+    <string name="import_bad_file">Файл повреждён или это не экспорт Fabbix Mobile</string>
     <string name="import_error">Ошибка импорта: %1$s</string>
     <string name="ssl_ignored">SSL не проверяется</string>
     <string name="host_disabled">отключён</string>

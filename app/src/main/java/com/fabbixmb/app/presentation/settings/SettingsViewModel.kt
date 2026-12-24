@@ -18,9 +18,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeToSequence
 import java.io.IOException
+import java.io.InputStream
 import java.time.Instant
 import javax.inject.Inject
 
@@ -38,6 +43,11 @@ data class ServerExportEntry(
     val username: String = "",
     val ignoreSsl: Boolean = false
 )
+
+/** Version 1.0 left the tail of a longer previous export after the new one, so only the first object counts. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun Json.readExport(input: InputStream): ServerExportData? =
+    decodeToSequence<ServerExportData>(input, DecodeSequenceMode.WHITESPACE_SEPARATED).firstOrNull()
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -74,7 +84,11 @@ class SettingsViewModel @Inject constructor(
 
     fun importServers(uri: Uri) = report(R.string.import_error) {
         val input = context.contentResolver.openInputStream(uri) ?: throw IOException()
-        val data = json.decodeFromString<ServerExportData>(input.use { it.bufferedReader().readText() })
+        val data = try {
+            input.use { json.readExport(it) }
+        } catch (_: SerializationException) {
+            null
+        } ?: return@report context.getString(R.string.import_bad_file)
 
         // Importing the same file twice must not duplicate servers.
         val known = serverRepo.getAll().first().mapTo(mutableSetOf()) { it.url to it.username }
