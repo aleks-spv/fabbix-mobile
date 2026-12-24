@@ -1,77 +1,119 @@
 package com.fabbixmb.app.presentation.servers
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fabbixmb.app.R
 import com.fabbixmb.app.data.local.ServerEntity
+import com.fabbixmb.app.presentation.common.CardGrid
+import com.fabbixmb.app.presentation.common.MessageState
+import com.fabbixmb.app.presentation.common.SymbolIcon
 
 @Composable
 fun ServerListScreen(
+    onBack: (() -> Unit)?,
     onAddServer: () -> Unit,
     onEditServer: (Int) -> Unit,
-    onServerSelected: (Int) -> Unit,
+    onServerSelected: () -> Unit,
     onSettings: () -> Unit,
     viewModel: ServerListViewModel = hiltViewModel()
 ) {
-    val servers by viewModel.servers.collectAsState(initial = emptyList())
-    val activeServerId by viewModel.activeServerId.collectAsState(initial = null)
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.servers_title)) },
+                title = { Text(stringResource(R.string.servers_title), style = MaterialTheme.typography.titleLargeEmphasized) },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            SymbolIcon(R.drawable.sym_arrow_back, stringResource(R.string.back))
+                        }
+                    }
+                },
                 actions = {
                     IconButton(onClick = onSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = null)
+                        SymbolIcon(R.drawable.sym_settings, stringResource(R.string.settings))
                     }
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddServer) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_server))
-            }
+            ExtendedFloatingActionButton(
+                onClick = onAddServer,
+                // The button hides its text from TalkBack, so the icon carries the name.
+                icon = { SymbolIcon(R.drawable.sym_add, stringResource(R.string.add_server)) },
+                text = { Text(stringResource(R.string.add_server)) }
+            )
         }
     ) { padding ->
-        if (servers.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.no_servers), style = MaterialTheme.typography.bodyLarge)
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(servers, key = { it.id }) { server ->
-                    ServerCard(
-                        server = server,
-                        isActive = server.id == activeServerId,
-                        onClick = { onServerSelected(server.id) },
-                        onEdit = { onEditServer(server.id) },
-                        onDelete = { viewModel.deleteServer(server) }
-                    )
-                }
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            state?.let { data ->
+                ServerListContent(
+                    state = data,
+                    onSelect = { viewModel.select(it, onServerSelected) },
+                    onEdit = { onEditServer(it.id) },
+                    onDelete = viewModel::delete
+                )
             }
         }
+    }
+}
+
+@Composable
+fun ServerListContent(
+    state: ServerListState,
+    onSelect: (ServerEntity) -> Unit,
+    onEdit: (ServerEntity) -> Unit,
+    onDelete: (ServerEntity) -> Unit
+) {
+    var deleting by remember { mutableStateOf<ServerEntity?>(null) }
+
+    if (state.servers.isEmpty()) {
+        MessageState(
+            icon = null,
+            title = stringResource(R.string.no_servers),
+            text = stringResource(R.string.no_servers_hint)
+        )
+    } else {
+        CardGrid {
+            items(state.servers, key = { it.id }) { server ->
+                ServerCard(
+                    server = server,
+                    isActive = server.id == state.activeId,
+                    onClick = { onSelect(server) },
+                    onEdit = { onEdit(server) },
+                    onDelete = { deleting = server },
+                    modifier = Modifier.animateItem()
+                )
+            }
+        }
+    }
+
+    deleting?.let { server ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.delete_server_confirm, server.name)) },
+            text = { Text(stringResource(R.string.delete_server_hint)) },
+            confirmButton = {
+                TextButton(
+                    onClick = { deleting = null; onDelete(server) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
     }
 }
 
@@ -81,69 +123,82 @@ private fun ServerCard(
     isActive: Boolean,
     onClick: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    var showDropdown by remember { mutableStateOf(false) }
-    
-    if (showDropdown) {
-        DropdownMenu(
-            expanded = showDropdown,
-            onDismissRequest = { showDropdown = false }
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isActive) colors.primaryContainer else colors.surfaceContainer,
+            contentColor = if (isActive) colors.onPrimaryContainer else colors.onSurface
+        )
+    ) {
+        Row(
+            Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            // The selection mark lives here, away from the menu button.
+            Box(
+                Modifier.size(48.dp).background(
+                    if (isActive) colors.primary else colors.surfaceContainerHighest,
+                    (if (isActive) MaterialShapes.Cookie9Sided else MaterialShapes.Circle).toShape()
+                ),
+                Alignment.Center
+            ) {
+                if (isActive) {
+                    SymbolIcon(R.drawable.sym_check, stringResource(R.string.active_server), tint = colors.onPrimary)
+                } else {
+                    SymbolIcon(R.drawable.sym_dns, null, tint = colors.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    server.name,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    server.url,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (server.ignoreSsl) {
+                    Text(
+                        stringResource(R.string.ssl_ignored),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isActive) colors.onPrimaryContainer else colors.error
+                    )
+                }
+            }
+            ServerMenu(onEdit, onDelete)
+        }
+    }
+}
+
+@Composable
+private fun ServerMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            SymbolIcon(R.drawable.sym_more_vert, stringResource(R.string.more_options))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.edit_server)) },
-                onClick = {
-                    showDropdown = false
-                    onEdit()
-                },
-                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                onClick = { open = false; onEdit() },
+                leadingIcon = { SymbolIcon(R.drawable.sym_edit, null) }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.delete)) },
-                onClick = {
-                    showDropdown = false
-                    onDelete()
-                },
-                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) }
+                onClick = { open = false; onDelete() },
+                leadingIcon = { SymbolIcon(R.drawable.sym_delete, null) }
             )
-        }
-    }
-    
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Color indicator bar
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .background(if (isActive) MaterialTheme.colorScheme.primary else Color.Transparent)
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(server.name, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Text(server.url, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (server.ignoreSsl) {
-                        SuggestionChip(
-                            modifier = Modifier.padding(top = 4.dp),
-                            onClick = { },
-                            label = { Text(stringResource(R.string.ssl)) }
-                        )
-                    }
-            }
-            if (isActive) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary)
-            } else {
-                IconButton(onClick = { showDropdown = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options))
-                }
-            }
         }
     }
 }

@@ -1,57 +1,55 @@
 package com.fabbixmb.app.data.remote
 
-import com.fabbixmb.app.BuildConfig
+import android.annotation.SuppressLint
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+import javax.net.ssl.SSLContext
+import javax.net.ssl.X509TrustManager
 
-class ZabbixApiClientFactory {
-    private val cache = ConcurrentHashMap<Pair<String, Boolean>, ZabbixApiService>()
+@Singleton
+class ZabbixApiClientFactory @Inject constructor(private val json: Json) {
+    private val services = ConcurrentHashMap<Pair<String, Boolean>, ZabbixApiService>()
 
-    fun createService(baseUrl: String, ignoreSsl: Boolean): ZabbixApiService {
-        val key = baseUrl to ignoreSsl
-        return cache.getOrPut(key) { buildService(baseUrl, ignoreSsl) }
-    }
-
-    private fun buildService(baseUrl: String, ignoreSsl: Boolean): ZabbixApiService {
-        val builder = OkHttpClient.Builder()
-
-        if (ignoreSsl) {
-            val trustAll = arrayOf<TrustManager>(object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
-                override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
-                override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-            })
-            val sslContext = SSLContext.getInstance("TLS").also {
-                it.init(null, trustAll, SecureRandom())
-            }
-            builder.sslSocketFactory(sslContext.socketFactory, trustAll[0] as X509TrustManager)
-            builder.hostnameVerifier { _, _ -> true }
-        }
-
-        builder.addInterceptor(
-            HttpLoggingInterceptor().apply {
-                level = if (BuildConfig.DEBUG)
-                    HttpLoggingInterceptor.Level.BODY
-                else
-                    HttpLoggingInterceptor.Level.NONE
-            }
-        )
-
-        val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
-
-        return Retrofit.Builder()
-            .client(builder.build())
-            .baseUrl(normalizedUrl)
-            .addConverterFactory(GsonConverterFactory.create())
+    private val strictClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
             .build()
-            .create(ZabbixApiService::class.java)
     }
+
+    // Used only for servers where the user ticked "Ignore SSL"; shares the pool and threads of the strict one.
+    private val trustAllClient by lazy {
+        val trustAll = TrustAllManager()
+        val ssl = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustAll), SecureRandom()) }
+        strictClient.newBuilder()
+            .sslSocketFactory(ssl.socketFactory, trustAll)
+            .hostnameVerifier { _, _ -> true }
+            .build()
+    }
+
+    fun createService(baseUrl: String, ignoreSsl: Boolean): ZabbixApiService =
+        services.getOrPut(baseUrl to ignoreSsl) {
+            Retrofit.Builder()
+                .client(if (ignoreSsl) trustAllClient else strictClient)
+                .baseUrl(baseUrl.trimEnd('/') + "/")
+                .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+                .build()
+                .create(ZabbixApiService::class.java)
+        }
+}
+
+@SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")
+private class TrustAllManager : X509TrustManager {
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }

@@ -1,142 +1,161 @@
 package com.fabbixmb.app.presentation.hosts
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fabbixmb.app.R
 import com.fabbixmb.app.domain.model.Host
 import com.fabbixmb.app.domain.model.HostAvailability
-import com.fabbixmb.app.presentation.common.UiState
+import com.fabbixmb.app.domain.model.HostInterface
+import com.fabbixmb.app.presentation.common.*
 
 @Composable
-fun HostsScreen(
-    modifier: Modifier = Modifier,
-    onSessionExpired: (Int) -> Unit,
-    viewModel: HostsViewModel = hiltViewModel()
-) {
-    val state by viewModel.uiState.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
+fun HostsScreen(sync: SyncUi, viewModel: HostsViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
 
-    Column(modifier = modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = viewModel::setSearchQuery,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            placeholder = { Text(stringResource(R.string.search)) },
-            singleLine = true
-        )
-        when (val s = state) {
-            is UiState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            is UiState.Error -> {
-                if (s.message == "SESSION_EXPIRED") {
-                    LaunchedEffect(Unit) {
-                        val serverId = viewModel.getActiveServerId()
-                        if (serverId != null) onSessionExpired(serverId)
-                    }
+    Column(Modifier.fillMaxSize()) {
+        SearchField(query, viewModel::setQuery)
+        SyncedContent(state, sync) { data ->
+            if (data.visible.isEmpty()) {
+                EmptyList(data.total == 0, R.string.no_hosts, R.drawable.sym_dns)
+            } else {
+                CardGrid {
+                    items(data.visible, key = { it.hostId }) { HostCard(it, Modifier.animateItem()) }
                 }
-                Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(s.message, color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = viewModel::loadHosts) { Text(stringResource(R.string.retry)) }
-                    }
-                }
-            }
-            is UiState.Success -> LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(s.data, key = { it.hostId }) { host -> HostCard(host) }
             }
         }
     }
 }
 
 @Composable
-private fun HostCard(host: Host) {
-    var expanded by remember { mutableStateOf(false) }
+fun HostCard(host: Host, modifier: Modifier = Modifier, initiallyExpanded: Boolean = false) {
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize().clickable { expanded = !expanded }
+        onClick = { expanded = !expanded },
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(
+            Modifier
+                .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusDot(host.available)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(host.visibleName, style = MaterialTheme.typography.titleSmall)
-                    Text(host.technicalName, style = MaterialTheme.typography.bodySmall)
+                // Zabbix does not check a disabled host, so its last known status means nothing.
+                StatusDot(if (host.enabled) host.availability else HostAvailability.UNKNOWN)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        host.visibleName,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = if (expanded) Int.MAX_VALUE else 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (host.address.isNotEmpty()) {
+                        Text(
+                            host.address,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 if (!host.enabled) {
-                    Text(stringResource(R.string.host_disabled), style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.host_disabled),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
+                Spacer(Modifier.width(8.dp))
+                SymbolIcon(
+                    R.drawable.sym_expand_more, null,
+                    Modifier.rotate(if (expanded) 180f else 0f), MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            if (expanded) {
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider()
-                
-                // Интерфейсы (уже есть, оставляем)
-                if (host.interfaces.isNotEmpty()) {
-                    Text(stringResource(R.string.interfaces), style = MaterialTheme.typography.labelMedium)
-                    host.interfaces.forEach { iface ->
-                        Text("IP: ${iface.ip}  DNS: ${iface.dns}",
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                
-                // Наблюдение
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.monitored_by), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(host.monitoredBy, style = MaterialTheme.typography.bodySmall)
-                
-                // Шаблоны
-                if (host.templates.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.templates), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        host.templates.forEach { t ->
-                            SuggestionChip(onClick = {}, label = { Text(t) })
-                        }
-                    }
-                }
-                
-                // Макросы
-                if (host.macros.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.macros), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    host.macros.forEach { m ->
-                        Text("${m.macro} = ${m.value}", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
+            if (expanded) HostDetails(host)
         }
     }
 }
 
 @Composable
-private fun StatusDot(availability: HostAvailability) {
-    val color = when (availability) {
-        HostAvailability.AVAILABLE -> Color(0xFF4CAF50)
-        HostAvailability.UNAVAILABLE -> Color(0xFFF44336)
-        HostAvailability.UNKNOWN -> Color.Gray
+private fun HostDetails(host: Host) {
+    val context = LocalContext.current
+    val monitoredBy = host.proxy ?: "Zabbix server"
+    val monitoredByLabel = stringResource(R.string.monitored_by)
+
+    Column(Modifier.padding(top = 12.dp)) {
+        HorizontalDivider(Modifier.padding(bottom = 8.dp))
+        CopyRow(host.visibleName, label = stringResource(R.string.host_name))
+        if (host.technicalName != host.visibleName) {
+            CopyRow(host.technicalName, label = stringResource(R.string.technical_name))
+        }
+        host.interfaces.forEach { iface ->
+            // The address alone is what gets pasted into ssh or ping, so the port stays in the label.
+            CopyRow(iface.address, label = iface.title, monospace = true)
+            if (iface.ip.isNotEmpty() && iface.dns.isNotEmpty()) CopyRow(iface.dns, label = "DNS", monospace = true)
+        }
+        CopyRow(monitoredBy, label = monitoredByLabel)
+
+        CopySection(stringResource(R.string.host_groups), host.groups)
+        CopySection(stringResource(R.string.templates), host.templates)
+
+        if (host.macros.isNotEmpty()) {
+            DetailsTitle(stringResource(R.string.macros), host.macros.size)
+            // Zabbix never returns the value of a secret macro.
+            host.macros.forEach { CopyRow(it.value.ifEmpty { "••••••" }, label = it.macro, monospace = true, sensitive = true) }
+        }
+
+        val templates = stringResource(R.string.templates)
+        val groups = stringResource(R.string.host_groups)
+        FilledTonalButton(
+            // Macros are left out on purpose: they may hold passwords.
+            onClick = {
+                context.copyToClipboard(
+                    buildList {
+                        add(host.visibleName)
+                        if (host.technicalName != host.visibleName) add(host.technicalName)
+                        host.interfaces.forEach { add("${it.title}: ${it.address}") }
+                        add("$monitoredByLabel: $monitoredBy")
+                        if (host.groups.isNotEmpty()) add("$groups: ${host.groups.joinToString()}")
+                        if (host.templates.isNotEmpty()) add("$templates: ${host.templates.joinToString()}")
+                    }.joinToString("\n")
+                )
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        ) {
+            SymbolIcon(R.drawable.sym_content_copy, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.copy_all))
+        }
     }
-    Surface(
-        modifier = Modifier.size(12.dp).clip(CircleShape),
-        color = color
-    ) {}
+}
+
+private val HostInterface.title: String get() = if (port.isEmpty()) typeName else "$typeName · $port"
+
+@Composable
+private fun CopySection(title: String, values: List<String>) {
+    if (values.isEmpty()) return
+    DetailsTitle(title, values.size)
+    values.forEach { CopyRow(it) }
+}
+
+@Composable
+private fun DetailsTitle(title: String, count: Int) {
+    SectionTitle("$title · $count", Modifier.padding(top = 12.dp, bottom = 2.dp))
 }

@@ -1,9 +1,10 @@
 package com.fabbixmb.app.presentation.login
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.fabbixmb.app.data.local.AppPreferences
-import com.fabbixmb.app.data.local.SecurePreferences
+import com.fabbixmb.app.data.local.ServerEntity
 import com.fabbixmb.app.domain.repository.ServerRepository
 import com.fabbixmb.app.domain.repository.ZabbixRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,70 +15,41 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class LoginState(
-    val serverId: Int = 0,
-    val serverName: String = "",
-    val serverUrl: String = "",
-    val ignoreSsl: Boolean = false,
+    val server: ServerEntity? = null,
     val username: String = "",
-    val password: String = "",
     val isLoading: Boolean = false,
-    val isAutoLogging: Boolean = false,
-    val error: String? = null,
-    val loginSuccess: Boolean = false
+    val error: Throwable? = null
 )
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val serverRepo: ServerRepository,
-    private val securePrefs: SecurePreferences,
-    private val zabbixRepo: ZabbixRepository,
-    private val appPrefs: AppPreferences
+    private val zabbixRepo: ZabbixRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LoginState())
     val state = _state.asStateFlow()
+    val password = TextFieldState()
 
-    fun init(serverId: Int) {
+    fun load(serverId: Int) {
+        if (_state.value.server != null) return
         viewModelScope.launch {
             val server = serverRepo.getById(serverId) ?: return@launch
-            val savedPassword = securePrefs.getPassword(serverId)
-            _state.value = LoginState(
-                serverId = serverId,
-                serverName = server.name,
-                serverUrl = server.url,
-                ignoreSsl = server.ignoreSsl,
-                username = server.username,
-                password = savedPassword ?: ""
-            )
-            if (savedPassword != null) {
-                _state.update { it.copy(isAutoLogging = true) }
-                doLogin()
-            }
+            _state.value = LoginState(server, server.username)
+            password.setTextAndPlaceCursorAtEnd(serverRepo.getPassword(serverId).orEmpty())
         }
     }
 
-    fun setUsername(v: String) { _state.update { it.copy(username = v) } }
-    fun setPassword(v: String) { _state.update { it.copy(password = v) } }
+    fun setUsername(username: String) { _state.update { it.copy(username = username) } }
 
-    fun login() {
+    fun login(onSuccess: () -> Unit) {
+        val current = _state.value
+        val server = current.server ?: return
         _state.update { it.copy(isLoading = true, error = null) }
-        viewModelScope.launch { doLogin() }
-    }
-
-    private suspend fun doLogin() {
-        val s = _state.value
-        zabbixRepo.login(s.serverUrl, s.ignoreSsl, s.username, s.password)
-            .onSuccess { token ->
-                securePrefs.saveToken(s.serverId, token)
-                securePrefs.savePassword(s.serverId, s.password)
-                appPrefs.setActiveServer(s.serverId)
-                _state.update { it.copy(isLoading = false, isAutoLogging = false, loginSuccess = true) }
-            }
-            .onFailure { e ->
-                _state.update { it.copy(
-                    isLoading = false, isAutoLogging = false,
-                    error = e.message ?: "Login failed"
-                ) }
-            }
+        viewModelScope.launch {
+            val error = zabbixRepo.login(server, current.username.trim(), password.text.toString()).exceptionOrNull()
+            _state.update { it.copy(isLoading = false, error = error) }
+            if (error == null) onSuccess()
+        }
     }
 }

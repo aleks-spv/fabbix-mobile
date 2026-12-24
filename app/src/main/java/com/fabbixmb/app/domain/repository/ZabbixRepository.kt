@@ -1,15 +1,23 @@
 package com.fabbixmb.app.domain.repository
 
-import com.fabbixmb.app.domain.model.Dashboard
+import com.fabbixmb.app.data.local.ServerEntity
+import com.fabbixmb.app.domain.model.CacheKind
+import com.fabbixmb.app.domain.model.Cached
 import com.fabbixmb.app.domain.model.Host
 import com.fabbixmb.app.domain.model.Problem
-import com.fabbixmb.app.domain.model.Trigger
+import kotlinx.coroutines.flow.Flow
 
+/**
+ * Screens read only the cached flows (null = never synced); the network is used only by [refresh],
+ * which updates the cache and so the flows.
+ */
 interface ZabbixRepository {
-    suspend fun login(baseUrl: String, ignoreSsl: Boolean, user: String, password: String): Result<String>
-    suspend fun getProblems(baseUrl: String, ignoreSsl: Boolean, auth: String, severities: List<Int>? = null): Result<List<Problem>>
-    suspend fun getHosts(baseUrl: String, ignoreSsl: Boolean, auth: String): Result<List<Host>>
-    suspend fun getTriggers(baseUrl: String, ignoreSsl: Boolean, auth: String): Result<List<Trigger>>
-    suspend fun getDashboards(baseUrl: String, ignoreSsl: Boolean, auth: String): Result<List<Dashboard>>
+    fun problems(serverId: Int): Flow<Cached<Problem>?>
+    fun hosts(serverId: Int): Flow<Cached<Host>?>
+    fun updatedAt(serverId: Int): Flow<Map<CacheKind, Long>>
+
+    suspend fun refresh(server: ServerEntity, kind: CacheKind): Result<Unit>
+    suspend fun acknowledge(server: ServerEntity, eventId: String): Result<Unit>
+    suspend fun login(server: ServerEntity, username: String, password: String): Result<Unit>
     suspend fun testConnection(baseUrl: String, ignoreSsl: Boolean): Result<String>
 }

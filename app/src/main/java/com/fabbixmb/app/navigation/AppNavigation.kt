@@ -1,75 +1,64 @@
 package com.fabbixmb.app.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import com.fabbixmb.app.presentation.login.LoginScreen
 import com.fabbixmb.app.presentation.main.MainScreen
-import com.fabbixmb.app.presentation.servers.AddEditServerScreen
+import com.fabbixmb.app.presentation.servers.EditServerScreen
 import com.fabbixmb.app.presentation.servers.ServerListScreen
 import com.fabbixmb.app.presentation.settings.SettingsScreen
+import kotlinx.serialization.Serializable
+
+@Serializable data object Main : NavKey
+@Serializable data object ServerList : NavKey
+@Serializable data class EditServer(val id: Int?) : NavKey
+@Serializable data class Login(val serverId: Int) : NavKey
+@Serializable data object Settings : NavKey
 
 @Composable
-fun AppNavigation() {
-    val navController = rememberNavController()
-
-    NavHost(navController, startDestination = Screen.ServerList.route) {
-        composable(Screen.ServerList.route) {
-            ServerListScreen(
-                onAddServer = { navController.navigate(Screen.AddServer.route) },
-                onEditServer = { id -> navController.navigate(Screen.EditServer.createRoute(id)) },
-                onServerSelected = { id -> navController.navigate(Screen.Login.createRoute(id)) },
-                onSettings = { navController.navigate(Screen.Settings.route) }
-            )
-        }
-
-        composable(Screen.AddServer.route) {
-            AddEditServerScreen(serverId = null, onBack = { navController.popBackStack() })
-        }
-
-        composable(
-            Screen.EditServer.route,
-            arguments = listOf(navArgument("id") { type = NavType.IntType })
-        ) { backStackEntry ->
-            val id = backStackEntry.arguments?.getInt("id") ?: return@composable
-            AddEditServerScreen(serverId = id, onBack = { navController.popBackStack() })
-        }
-
-        composable(
-            Screen.Login.route,
-            arguments = listOf(navArgument("serverId") { type = NavType.IntType })
-        ) { backStackEntry ->
-            val serverId = backStackEntry.arguments?.getInt("serverId") ?: return@composable
-            LoginScreen(
-                serverId = serverId,
-                onLoginSuccess = {
-                    navController.navigate(Screen.Main.route) {
-                        popUpTo(Screen.ServerList.route) { inclusive = false }
-                    }
-                }
-            )
-        }
-
-        composable(Screen.Main.route) {
-            MainScreen(
-                onNavigateToServers = {
-                    navController.navigate(Screen.ServerList.route) {
-                        popUpTo(Screen.Main.route) { inclusive = true }
-                    }
-                },
-                onSessionExpired = { serverId ->
-                    navController.navigate(Screen.Login.createRoute(serverId)) {
-                        popUpTo(Screen.Main.route) { inclusive = true }
-                    }
-                }
-            )
-        }
-
-        composable(Screen.Settings.route) {
-            SettingsScreen(onBack = { navController.popBackStack() })
-        }
+fun AppNavigation(hasActiveServer: Boolean) {
+    val backStack = rememberNavBackStack(if (hasActiveServer) Main else ServerList)
+    val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    // A double tap must not open the same screen twice.
+    fun open(key: NavKey) { if (backStack.lastOrNull() != key) backStack.add(key) }
+    fun reset(key: NavKey) {
+        backStack.add(key)
+        while (backStack.size > 1) backStack.removeAt(0)
     }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = back,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        entryProvider = entryProvider {
+            entry<Main> {
+                MainScreen(
+                    onManageServers = { open(ServerList) },
+                    onNoServer = { reset(ServerList) },
+                    onLogin = { open(Login(it)) },
+                    onSettings = { open(Settings) }
+                )
+            }
+            entry<ServerList> {
+                ServerListScreen(
+                    onBack = if (backStack.size > 1) back else null,
+                    onAddServer = { open(EditServer(null)) },
+                    onEditServer = { open(EditServer(it)) },
+                    onServerSelected = { reset(Main) },
+                    onSettings = { open(Settings) }
+                )
+            }
+            entry<EditServer> { EditServerScreen(serverId = it.id, onBack = back) }
+            entry<Login> { LoginScreen(serverId = it.serverId, onBack = back) }
+            entry<Settings> { SettingsScreen(onBack = back) }
+        }
+    )
 }

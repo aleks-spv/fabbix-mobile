@@ -1,48 +1,67 @@
 [versions]
-agp = "8.11.0"
-kotlin = "2.1.0"
-ksp = "2.1.0-1.0.29"
-composeBom = "2025.05.01"
-hilt = "2.55"
-hiltNavCompose = "1.2.0"
-room = "2.7.0"
-retrofit = "2.11.0"
-okhttp = "4.12.0"
-navigation = "2.8.9"
-activityCompose = "1.10.1"
-datastore = "1.1.4"
-securityCrypto = "1.1.0-alpha06"
-vico = "2.0.0-beta.1"
-coroutines = "1.9.0"
-lifecycle = "2.9.1"
-work = "2.10.1"
+agp = "9.5.3"
+# Hilt 2.61 cannot read Kotlin 2.5 metadata yet.
+kotlin = "2.4.21"
+ksp = "2.3.16"
+composeBom = "2026.12.00"
+hilt = "2.61"
+androidxHilt = "1.4.0"
+room = "2.8.5"
+retrofit = "3.0.0"
+okhttp = "5.5.1"
+serialization = "1.13.0"
+navigation3 = "1.2.2"
+activityCompose = "1.13.1"
+coreKtx = "1.20.0"
+datastore = "1.3.0"
+securityCrypto = "1.1.0"
+coroutines = "1.11.0"
+lifecycle = "2.11.1"
+work = "2.12.0"
+junit = "4.13.2"
+robolectric = "4.18.1"
+androidxTest = "1.7.0"
 
 [libraries]
-compose-bom          = { group = "androidx.compose",          name = "compose-bom",                version.ref = "composeBom" }
-retrofit2            = { group = "com.squareup.retrofit2",    name = "retrofit",                   version.ref = "retrofit" }
-retrofit2-gson       = { group = "com.squareup.retrofit2",    name = "converter-gson",             version.ref = "retrofit" }
-okhttp3              = { group = "com.squareup.okhttp3",      name = "okhttp",                     version.ref = "okhttp" }
-okhttp3-logging      = { group = "com.squareup.okhttp3",      name = "logging-interceptor",        version.ref = "okhttp" }
-room                 = { group = "androidx.room",             name = "room-runtime",               version.ref = "room" }
-room-compiler        = { group = "androidx.room",             name = "room-compiler",              version.ref = "room" }
-room-ktx             = { group = "androidx.room",             name = "room-ktx",                  version.ref = "room" }
-hilt-android         = { group = "com.google.dagger",         name = "hilt-android",              version.ref = "hilt" }
-hilt-compiler        = { group = "com.google.dagger",         name = "hilt-android-compiler",     version.ref = "hilt" }
-hilt-nav-compose     = { group = "androidx.hilt",             name = "hilt-navigation-compose",   version.ref = "hiltNavCompose" }
-datastore-prefs      = { group = "androidx.datastore",        name = "datastore-preferences",     version.ref = "datastore" }
-security-crypto      = { group = "androidx.security",         name = "security-crypto",           version.ref = "securityCrypto" }
-activity-compose     = { group = "androidx.activity",         name = "activity-compose",          version.ref = "activityCompose" }
-navigation-compose   = { group = "androidx.navigation",       name = "navigation-compose",        version.ref = "navigation" }
-lifecycle-vm-compose = { group = "androidx.lifecycle",        name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
-lifecycle-runtime    = { group = "androidx.lifecycle",        name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
-coroutines-android   = { group = "org.jetbrains.kotlinx",    name = "kotlinx-coroutines-android", version.ref = "coroutines" }
-vico-compose         = { group = "com.patrykandpatrick.vico", name = "compose-m3",               version.ref = "vico" }
-desugaring           = { group = "com.android.tools",         name = "desugar_jdk_libs",          version = "2.1.5" }
-work-runtime          = { group = "androidx.work",            name = "work-runtime-ktx",          version.ref = "work" }
+compose-bom                = { group = "androidx.compose",          name = "compose-bom",                              version.ref = "composeBom" }
+compose-ui                 = { group = "androidx.compose.ui",       name = "ui" }
+compose-ui-tooling         = { group = "androidx.compose.ui",       name = "ui-tooling" }
+compose-ui-tooling-preview = { group = "androidx.compose.ui",       name = "ui-tooling-preview" }
+compose-ui-test-junit4     = { group = "androidx.compose.ui",       name = "ui-test-junit4" }
+compose-ui-test-manifest   = { group = "androidx.compose.ui",       name = "ui-test-manifest" }
+material3                  = { group = "androidx.compose.material3", name = "material3" }
+material3-navigation-suite = { group = "androidx.compose.material3", name = "material3-adaptive-navigation-suite" }
+core-ktx                   = { group = "androidx.core",             name = "core-ktx",                                 version.ref = "coreKtx" }
+activity-compose           = { group = "androidx.activity",         name = "activity-compose",                         version.ref = "activityCompose" }
+lifecycle-runtime          = { group = "androidx.lifecycle",        name = "lifecycle-runtime-compose",                version.ref = "lifecycle" }
+lifecycle-vm-navigation3   = { group = "androidx.lifecycle",        name = "lifecycle-viewmodel-navigation3",          version.ref = "lifecycle" }
+navigation3-runtime        = { group = "androidx.navigation3",      name = "navigation3-runtime",                      version.ref = "navigation3" }
+navigation3-ui             = { group = "androidx.navigation3",      name = "navigation3-ui",                           version.ref = "navigation3" }
+hilt-android               = { group = "com.google.dagger",         name = "hilt-android",                             version.ref = "hilt" }
+hilt-compiler              = { group = "com.google.dagger",         name = "hilt-android-compiler",                    version.ref = "hilt" }
+hilt-vm-compose            = { group = "androidx.hilt",             name = "hilt-lifecycle-viewmodel-compose",         version.ref = "androidxHilt" }
+hilt-work                  = { group = "androidx.hilt",             name = "hilt-work",                                version.ref = "androidxHilt" }
+hilt-androidx-compiler     = { group = "androidx.hilt",             name = "hilt-compiler",                            version.ref = "androidxHilt" }
+room                       = { group = "androidx.room",             name = "room-runtime",                             version.ref = "room" }
+room-ktx                   = { group = "androidx.room",             name = "room-ktx",                                 version.ref = "room" }
+room-compiler              = { group = "androidx.room",             name = "room-compiler",                            version.ref = "room" }
+retrofit                   = { group = "com.squareup.retrofit2",    name = "retrofit",                                 version.ref = "retrofit" }
+retrofit-serialization     = { group = "com.squareup.retrofit2",    name = "converter-kotlinx-serialization",          version.ref = "retrofit" }
+okhttp                     = { group = "com.squareup.okhttp3",      name = "okhttp",                                   version.ref = "okhttp" }
+okhttp-mockwebserver       = { group = "com.squareup.okhttp3",      name = "mockwebserver3",                           version.ref = "okhttp" }
+serialization-json         = { group = "org.jetbrains.kotlinx",     name = "kotlinx-serialization-json",               version.ref = "serialization" }
+coroutines-android         = { group = "org.jetbrains.kotlinx",     name = "kotlinx-coroutines-android",               version.ref = "coroutines" }
+datastore-prefs            = { group = "androidx.datastore",        name = "datastore-preferences",                    version.ref = "datastore" }
+security-crypto            = { group = "androidx.security",         name = "security-crypto",                          version.ref = "securityCrypto" }
+work-runtime               = { group = "androidx.work",             name = "work-runtime-ktx",                         version.ref = "work" }
+work-testing               = { group = "androidx.work",             name = "work-testing",                             version.ref = "work" }
+junit                      = { group = "junit",                     name = "junit",                                    version.ref = "junit" }
+robolectric                = { group = "org.robolectric",           name = "robolectric",                              version.ref = "robolectric" }
+androidx-test-core         = { group = "androidx.test",             name = "core-ktx",                                 version.ref = "androidxTest" }
 
 [plugins]
-android-application = { id = "com.android.application",             version.ref = "agp" }
-kotlin-android      = { id = "org.jetbrains.kotlin.android",        version.ref = "kotlin" }
-kotlin-compose      = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-hilt                = { id = "com.google.dagger.hilt.android",      version.ref = "hilt" }
-ksp                 = { id = "com.google.devtools.ksp",             version.ref = "ksp" }
+android-application  = { id = "com.android.application",                   version.ref = "agp" }
+kotlin-compose       = { id = "org.jetbrains.kotlin.plugin.compose",       version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+hilt                 = { id = "com.google.dagger.hilt.android",            version.ref = "hilt" }
+ksp                  = { id = "com.google.devtools.ksp",                   version.ref = "ksp" }

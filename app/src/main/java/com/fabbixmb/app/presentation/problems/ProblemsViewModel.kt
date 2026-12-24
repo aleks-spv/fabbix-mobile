@@ -3,96 +3,70 @@ package com.fabbixmb.app.presentation.problems
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fabbixmb.app.data.local.AppPreferences
-import com.fabbixmb.app.data.local.SecurePreferences
+import com.fabbixmb.app.domain.model.CacheKind
 import com.fabbixmb.app.domain.model.Problem
 import com.fabbixmb.app.domain.model.Severity
 import com.fabbixmb.app.domain.repository.ServerRepository
 import com.fabbixmb.app.domain.repository.ZabbixRepository
-import com.fabbixmb.app.presentation.common.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+data class ProblemsState(
+    val total: Int,
+    val counts: Map<Severity, Int>,
+    /** After the severity filter and the search. */
+    val visible: List<Problem>
+)
+
+data class AckState(val running: Boolean = false, val error: Throwable? = null)
 
 @HiltViewModel
 class ProblemsViewModel @Inject constructor(
     private val zabbixRepo: ZabbixRepository,
     private val serverRepo: ServerRepository,
-    private val securePrefs: SecurePreferences,
     private val appPrefs: AppPreferences
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<UiState<List<Problem>>>(UiState.Loading)
-    val uiState = _uiState.asStateFlow()
+    private val _severity = MutableStateFlow<Severity?>(null)
+    val severity = _severity.asStateFlow()
 
-    private val _selectedSeverity = MutableStateFlow<Severity?>(null)
-    val selectedSeverity = _selectedSeverity.asStateFlow()
+    private val _query = MutableStateFlow("")
+    val query = _query.asStateFlow()
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery = _searchQuery.asStateFlow()
+    private val _ack = MutableStateFlow(AckState())
+    val ack = _ack.asStateFlow()
 
-    private var allProblems: List<Problem> = emptyList()
-    private var autoRefreshJob: Job? = null
+    val state: StateFlow<ProblemsState?> = combine(
+        appPrefs.activeServerId.filterNotNull().flatMapLatest(zabbixRepo::problems), _severity, _query
+    ) { problems, severity, query ->
+        problems?.items?.let { all ->
+            ProblemsState(
+                total = all.size,
+                counts = all.groupingBy { it.severity }.eachCount(),
+                visible = all.filter { (severity == null || it.severity == severity) && it.matches(query.trim()) }
+            )
+        }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    init { loadProblems() }
+    fun setSeverity(severity: Severity?) { _severity.value = severity }
+    fun setQuery(query: String) { _query.value = query }
+    fun clearAckError() { _ack.update { it.copy(error = null) } }
 
-    fun loadProblems(onDone: (() -> Unit)? = null) {
-        _uiState.value = UiState.Loading
+    fun acknowledge(problem: Problem) {
+        if (_ack.value.running) return
+        _ack.value = AckState(running = true)
         viewModelScope.launch {
-            val serverId = appPrefs.activeServerId.first() ?: return@launch
-            val server = serverRepo.getById(serverId) ?: return@launch
-            val token = securePrefs.getToken(serverId)
-            if (token == null) { _uiState.value = UiState.Error("No auth token"); return@launch }
-
-            val severityFilter = _selectedSeverity.value?.let { listOf(it.id) }
-            zabbixRepo.getProblems(server.url, server.ignoreSsl, token, severityFilter)
-                .onSuccess { problems ->
-                    allProblems = problems
-                    applyFilter()
-                    onDone?.invoke()
-                }
-                .onFailure { e ->
-                    if (e.message?.contains("permission", ignoreCase = true) == true) {
-                        _uiState.value = UiState.Error("SESSION_EXPIRED")
-                        onDone?.invoke()
-                    } else {
-                        _uiState.value = UiState.Error(e.message ?: "Error")
-                        onDone?.invoke()
-                    }
-                }
+            val server = appPrefs.activeServerId.first()?.let { serverRepo.getById(it) }
+            val error = server?.let { zabbixRepo.acknowledge(it, problem.eventId).exceptionOrNull() }
+            if (server != null && error == null) zabbixRepo.refresh(server, CacheKind.PROBLEMS)
+            _ack.value = AckState(error = error)
         }
     }
 
-    fun setSeverityFilter(severity: Severity?) {
-        _selectedSeverity.value = severity
-        loadProblems()
-    }
-
-    fun setSearchQuery(query: String) {
-        _searchQuery.value = query
-        applyFilter()
-    }
-
-    private fun applyFilter() {
-        val q = _searchQuery.value.lowercase()
-        val filtered = if (q.isBlank()) allProblems
-        else allProblems.filter { it.name.lowercase().contains(q) }
-        _uiState.value = UiState.Success(filtered)
-    }
-
-    fun startAutoRefresh() {
-        autoRefreshJob?.cancel()
-        autoRefreshJob = viewModelScope.launch {
-            appPrefs.refreshIntervalMs.collectLatest { interval ->
-                while (true) {
-                    delay(interval)
-                    loadProblems()
-                }
-            }
-        }
-    }
-
-    suspend fun getActiveServerId(): Int? = appPrefs.activeServerId.first()
+    private fun Problem.matches(query: String) = query.isEmpty() ||
+        name.contains(query, ignoreCase = true) ||
+        hosts.any { it.name.contains(query, ignoreCase = true) || it.address.contains(query) }
 }

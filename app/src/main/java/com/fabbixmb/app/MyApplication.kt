@@ -3,36 +3,30 @@ package com.fabbixmb.app
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.os.Build
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import com.fabbixmb.app.data.worker.SyncWorker
 import dagger.hilt.android.HiltAndroidApp
-import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 
 @HiltAndroidApp
-class MyApplication : Application() {
+class MyApplication : Application(), Configuration.Provider {
+    @Inject
+    lateinit var workerFactory: HiltWorkerFactory
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
-        scheduleDisasterCheckWorker()
-    }
-
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_DISASTER,
-            "Disaster Alerts",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Unacknowledged DISASTER severity problems"
-        }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
-
-    private fun scheduleDisasterCheckWorker() {
-        val disasterCheckWork = PeriodicWorkRequestBuilder<com.fabbixmb.app.data.worker.DisasterCheckWorker>(15, TimeUnit.MINUTES)
-            .build()
-        
-        WorkManager.getInstance(this).enqueue(disasterCheckWork)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_DISASTER,
+                getString(R.string.disaster_channel),
+                NotificationManager.IMPORTANCE_HIGH
+            )
+        )
+        SyncWorker.schedule(this)
     }
 
     companion object {

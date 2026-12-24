@@ -4,9 +4,13 @@ import com.fabbixmb.app.data.local.ServerEntity
 import kotlinx.coroutines.flow.Flow
 
 interface ServerRepository {
-    suspend fun add(server: ServerEntity): Long
-    suspend fun update(server: ServerEntity)
-    suspend fun delete(server: ServerEntity)
     fun getAll(): Flow<List<ServerEntity>>
     suspend fun getById(id: Int): ServerEntity?
+    suspend fun getPassword(id: Int): String?
+
+    /** Inserts when `server.id == 0`, otherwise updates. A blank [password] means "do not store one". */
+    suspend fun save(server: ServerEntity, password: String)
+
+    /** Also removes the server's credentials, cached data and active selection. */
+    suspend fun delete(server: ServerEntity)
 }

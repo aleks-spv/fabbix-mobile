@@ -1,0 +1,50 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Test and lint
+        run: ./gradlew testDebugUnitTest lintDebug
+
+      - name: Build the signed APK
+        if: github.ref_type == 'tag'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          ORG_GRADLE_PROJECT_releaseKeystore: ${{ runner.temp }}/release.jks
+          ORG_GRADLE_PROJECT_releaseKeystorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          : "${KEYSTORE_BASE64:?Add the KEYSTORE_BASE64 secret to the repository}"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$ORG_GRADLE_PROJECT_releaseKeystore"
+          ./gradlew assembleRelease "-PappVersion=${GITHUB_REF_NAME#v}"
+
+      # The release already exists if the tag was created on the GitHub releases page.
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="fabbix-mobile-${GITHUB_REF_NAME#v}.apk"
+          mv app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release upload "$GITHUB_REF_NAME" "$apk" --clobber ||
+            gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --generate-notes

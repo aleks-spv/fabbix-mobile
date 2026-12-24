@@ -7,22 +7,31 @@ import androidx.lifecycle.viewModelScope
 import com.fabbixmb.app.R
 import com.fabbixmb.app.data.local.AppPreferences
 import com.fabbixmb.app.data.local.ServerEntity
+import com.fabbixmb.app.domain.model.normalizeServerUrl
 import com.fabbixmb.app.domain.repository.ServerRepository
-import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.IOException
+import java.time.Instant
 import javax.inject.Inject
 
+@Serializable
 data class ServerExportData(
     val version: Int = 1,
     val exportDate: String = "",
     val servers: List<ServerExportEntry> = emptyList()
 )
 
+@Serializable
 data class ServerExportEntry(
     val name: String = "",
     val url: String = "",
@@ -34,10 +43,12 @@ data class ServerExportEntry(
 class SettingsViewModel @Inject constructor(
     private val appPrefs: AppPreferences,
     private val serverRepo: ServerRepository,
-    @ApplicationContext private val context: Context
+    private val json: Json,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
     val refreshInterval = appPrefs.refreshIntervalMs
+    val dynamicColor = appPrefs.dynamicColor
 
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
@@ -46,51 +57,54 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { appPrefs.setRefreshInterval(ms) }
     }
 
-    fun exportServers(uri: Uri) {
-        viewModelScope.launch {
-            try {
-                val servers = serverRepo.getAll().first()
-                val data = ServerExportData(
-                    exportDate = java.time.Instant.now().toString(),
-                    servers = servers.map {
-                        ServerExportEntry(it.name, it.url, it.username, it.ignoreSsl)
-                    }
-                )
-                context.contentResolver.openOutputStream(uri)?.use {
-                    it.write(Gson().toJson(data).toByteArray())
-                }
-                _message.value = context.getString(R.string.export_success, servers.size)
-            } catch (e: Exception) {
-                _message.value = context.getString(R.string.export_error, e.message ?: "")
-            }
-        }
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { appPrefs.setDynamicColor(enabled) }
     }
 
-    fun importServers(uri: Uri) {
-        viewModelScope.launch {
-            try {
-                val json = context.contentResolver.openInputStream(uri)?.use {
-                    it.bufferedReader().readText()
-                } ?: throw Exception("Cannot read file")
+    fun exportServers(uri: Uri) = report(R.string.export_error) {
+        val servers = serverRepo.getAll().first()
+        val data = ServerExportData(
+            exportDate = Instant.now().toString(),
+            servers = servers.map { ServerExportEntry(it.name, it.url, it.username, it.ignoreSsl) }
+        )
+        val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException()
+        output.use { it.write(json.encodeToString(data).toByteArray()) }
+        context.getString(R.string.export_success, servers.size)
+    }
 
-                val data = Gson().fromJson(json, ServerExportData::class.java)
-                var imported = 0
-                for (entry in data.servers) {
-                    serverRepo.add(ServerEntity(
-                        name = entry.name,
-                        url = entry.url,
-                        username = entry.username,
-                        hasPassword = false,
-                        ignoreSsl = entry.ignoreSsl
-                    ))
-                    imported++
-                }
-                _message.value = context.getString(R.string.import_success, imported)
-            } catch (e: Exception) {
-                _message.value = context.getString(R.string.import_error, e.message ?: "")
-            }
+    fun importServers(uri: Uri) = report(R.string.import_error) {
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException()
+        val data = json.decodeFromString<ServerExportData>(input.use { it.bufferedReader().readText() })
+
+        // Importing the same file twice must not duplicate servers.
+        val known = serverRepo.getAll().first().mapTo(mutableSetOf()) { it.url to it.username }
+        var imported = 0
+        for (entry in data.servers) {
+            val url = normalizeServerUrl(entry.url) ?: continue
+            if (!known.add(url to entry.username)) continue
+            serverRepo.save(
+                ServerEntity(
+                    name = entry.name.ifBlank { url }, url = url, username = entry.username,
+                    hasPassword = false, ignoreSsl = entry.ignoreSsl
+                ),
+                password = ""
+            )
+            imported++
         }
+        context.getString(R.string.import_success, imported)
     }
 
     fun clearMessage() { _message.value = null }
+
+    private fun report(errorText: Int, block: suspend () -> String) {
+        viewModelScope.launch {
+            _message.value = try {
+                withContext(Dispatchers.IO) { block() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                context.getString(errorText, e.message.orEmpty())
+            }
+        }
+    }
 }
