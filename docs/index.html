@@ -10,7 +10,8 @@
 <link rel="alternate" hreflang="ru" href="https://aleks-spv.github.io/fabbix-mobile/ru/">
 <link rel="alternate" hreflang="x-default" href="https://aleks-spv.github.io/fabbix-mobile/">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<meta name="theme-color" content="#fbf8ff">
+<meta name="theme-color" content="#fbf8ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13131b" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Fabbix Mobile: free Zabbix app for Android">
 <meta property="og:description" content="Open-source Android app for Zabbix. Problems by severity, host availability, several servers and alerts about disasters. Works with Zabbix 6.0 and newer.">
@@ -60,8 +61,8 @@
       <p class="note">Android 8 or newer, about 2.5 MB.</p>
     </div>
     <div class="pair">
-      <div class="phone"><img src="img/en-overview.png" width="822" height="1782" alt="Overview screen: 12 problems by severity, 23 hosts by availability"></div>
-      <div class="phone"><img src="img/en-dark.png" width="822" height="1782" alt="The same overview in the dark theme"></div>
+      <div class="phone"><picture><source srcset="img/en-overview-dark.png" media="(prefers-color-scheme: dark)"><img src="img/en-overview.png" width="822" height="1782" alt="Overview screen: 12 problems by severity, 23 hosts by availability"></picture></div>
+      <div class="phone"><picture><source srcset="img/en-overview.png" media="(prefers-color-scheme: dark)"><img src="img/en-overview-dark.png" width="822" height="1782" alt="The same overview in the other color theme"></picture></div>
     </div>
   </div>
 </section>
@@ -82,14 +83,14 @@
     <h2>Bad connection, same screen</h2>
     <p>The app keeps the last synced problems and hosts on the phone and opens from that copy. New data replaces it once it has downloaded. If the server cannot be reached, you still see the saved list.</p>
   </div>
-  <div class="phone"><img src="img/en-problems.png" width="822" height="1782" alt="Problem list with search and a severity filter" loading="lazy"></div>
+  <div class="phone"><picture><source srcset="img/en-problems-dark.png" media="(prefers-color-scheme: dark)"><img src="img/en-problems.png" width="822" height="1782" alt="Problem list with search and a severity filter" loading="lazy"></picture></div>
 </section>
 <section class="wrap row flip">
   <div>
     <h2>Tap a line, the IP is copied</h2>
     <p>Open a host to see its interfaces, DNS name, proxy, groups, templates and macros. Each line copies with one tap, ready for your SSH client or a ticket.</p>
   </div>
-  <div class="phone"><img src="img/en-host.png" width="822" height="1782" alt="Host details: addresses, groups and templates with copy buttons" loading="lazy"></div>
+  <div class="phone"><picture><source srcset="img/en-host-dark.png" media="(prefers-color-scheme: dark)"><img src="img/en-host.png" width="822" height="1782" alt="Host details: addresses, groups and templates with copy buttons" loading="lazy"></picture></div>
 </section>
 <section class="facts">
   <div class="wrap">

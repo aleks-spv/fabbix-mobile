@@ -10,7 +10,8 @@
 <link rel="alternate" hreflang="ru" href="https://aleks-spv.github.io/fabbix-mobile/ru/">
 <link rel="alternate" hreflang="x-default" href="https://aleks-spv.github.io/fabbix-mobile/">
 <link rel="icon" href="../logo.svg" type="image/svg+xml">
-<meta name="theme-color" content="#fbf8ff">
+<meta name="theme-color" content="#fbf8ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13131b" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Fabbix Mobile: бесплатное приложение Zabbix для Android">
 <meta property="og:description" content="Приложение для Zabbix на Android с открытым кодом. Проблемы по важности, доступность узлов, несколько серверов и уведомления об авариях. Zabbix 6.0 и новее.">
@@ -60,8 +61,8 @@
       <p class="note">Android 8 и новее, около 2,5 МБ.</p>
     </div>
     <div class="pair">
-      <div class="phone"><img src="../img/ru-overview.png" width="822" height="1782" alt="Обзор: 12 проблем по важности, 23 узла по доступности"></div>
-      <div class="phone"><img src="../img/ru-dark.png" width="822" height="1782" alt="Тот же обзор в тёмной теме"></div>
+      <div class="phone"><picture><source srcset="../img/ru-overview-dark.png" media="(prefers-color-scheme: dark)"><img src="../img/ru-overview.png" width="822" height="1782" alt="Обзор: 12 проблем по важности, 23 узла по доступности"></picture></div>
+      <div class="phone"><picture><source srcset="../img/ru-overview.png" media="(prefers-color-scheme: dark)"><img src="../img/ru-overview-dark.png" width="822" height="1782" alt="Тот же обзор в другой теме оформления"></picture></div>
     </div>
   </div>
 </section>
@@ -82,14 +83,14 @@
     <h2>Связь плохая, экран на месте</h2>
     <p>Приложение хранит на телефоне последние загруженные проблемы и узлы и открывается с этой копии. Новые данные заменят её, когда скачаются. Если сервер недоступен, сохранённый список всё равно перед вами.</p>
   </div>
-  <div class="phone"><img src="../img/ru-problems.png" width="822" height="1782" alt="Список проблем с поиском и фильтром по важности" loading="lazy"></div>
+  <div class="phone"><picture><source srcset="../img/ru-problems-dark.png" media="(prefers-color-scheme: dark)"><img src="../img/ru-problems.png" width="822" height="1782" alt="Список проблем с поиском и фильтром по важности" loading="lazy"></picture></div>
 </section>
 <section class="wrap row flip">
   <div>
     <h2>Нажали на строку, IP скопирован</h2>
     <p>Откройте узел: там интерфейсы, DNS-имя, прокси, группы, шаблоны и макросы. Любая строка копируется одним нажатием, сразу в SSH-клиент или в заявку.</p>
   </div>
-  <div class="phone"><img src="../img/ru-host.png" width="822" height="1782" alt="Карточка узла: адреса, группы и шаблоны с кнопками копирования" loading="lazy"></div>
+  <div class="phone"><picture><source srcset="../img/ru-host-dark.png" media="(prefers-color-scheme: dark)"><img src="../img/ru-host.png" width="822" height="1782" alt="Карточка узла: адреса, группы и шаблоны с кнопками копирования" loading="lazy"></picture></div>
 </section>
 <section class="facts">
   <div class="wrap">

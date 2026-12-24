@@ -13,14 +13,31 @@
 }
 
 :root {
+  color-scheme: light dark;
   --paper: #fbf8ff;
   --ink: #1a1b25;
   --muted: #454654;
   --card: #eeecfb;
   --line: #d5d3e4;
   --red: #c81e29;
+  --accent: #c81e29;
   --night: #101112;
+  --frame: #101112;
+  --focus: #293fff;
   --edge: clamp(1.25rem, 5vw, 4.5rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #13131b;
+    --ink: #e5e1ed;
+    --muted: #c0bdcc;
+    --card: #1f1f28;
+    --line: #3a3a47;
+    --accent: #ff7a73;
+    --night: #0b0b10;
+    --frame: #343441;
+    --focus: #bcc2ff;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -33,7 +50,7 @@ body {
   overflow-x: clip;
 }
 a { color: inherit; text-underline-offset: .2em; }
-:focus-visible { outline: 3px solid #293fff; outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
 img { display: block; max-width: 100%; height: auto; }
 h1, h2 {
   margin: 0;
@@ -67,7 +84,7 @@ p { margin: 0; max-width: 36rem; text-wrap: pretty; }
   margin-bottom: 1.25rem;
   font: 600 1.0625rem/1.4 system-ui, "Segoe UI", Roboto, sans-serif;
   letter-spacing: 0;
-  color: var(--red);
+  color: var(--accent);
 }
 .hero p { margin-top: 1.5rem; font-size: 1.1875rem; color: var(--muted); }
 .hero .note { margin-top: 1rem; font-size: 1rem; }
@@ -91,7 +108,7 @@ p { margin: 0; max-width: 36rem; text-wrap: pretty; }
 .button:hover { background: #a91520; }
 
 /* Phones */
-.phone { width: 100%; max-width: 19rem; border: .5rem solid var(--night); border-radius: 2.1rem; background: var(--night); }
+.phone { width: 100%; max-width: 19rem; border: .5rem solid var(--frame); border-radius: 2.1rem; background: var(--frame); }
 .phone img { border-radius: 1.6rem; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .pair .phone { width: 118%; }
@@ -131,7 +148,7 @@ p { margin: 0; max-width: 36rem; text-wrap: pretty; }
 .steps li { counter-increment: step; }
 .steps li::before {
   content: counter(step); display: block; margin-bottom: .5rem;
-  font: 800 4rem/1 "Sofia", "Arial Narrow", sans-serif; color: var(--red);
+  font: 800 4rem/1 "Sofia", "Arial Narrow", sans-serif; color: var(--accent);
 }
 .steps li p, .faq p { color: var(--muted); }
 .faq { padding-block: 6rem; }
