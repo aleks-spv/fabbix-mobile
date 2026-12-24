@@ -15,6 +15,7 @@ Free and open-source Android client for [Zabbix](https://www.zabbix.com/) monito
 - **Hosts** — availability, interfaces (IP/DNS), templates, macros and proxy; tap any line to copy it
 - **Auto-refresh** — every 30s / 1m / 5m while the app is open, about every 15 minutes in the background
 - **DISASTER notifications** — alerts for unacknowledged Disaster-level problems, also when the app is closed
+- **Update notifications** — once a day the app asks GitHub for the latest release and tells you about each new version once
 - **Server export/import** — backup and restore server configurations (passwords excluded for security)
 - **Dark & Light themes** — Material 3 Expressive, with optional colors from the wallpaper
 - **Animated splash screen** — Android 12 and newer
@@ -81,7 +82,7 @@ com.fabbixmb.app/
 │   ├── local/          # Room DB with the cache, SecurePreferences, AppPreferences
 │   ├── remote/         # ZabbixRemote (API calls, re-login), ZabbixApiClientFactory
 │   ├── repository/     # ZabbixRepositoryImpl, ServerRepositoryImpl
-│   └── worker/         # SyncWorker (background sync, notifications)
+│   └── worker/         # SyncWorker (background sync, alerts), UpdateWorker (new versions)
 ├── di/                 # Hilt module
 ├── domain/
 │   ├── model/          # Problem, Host, Severity

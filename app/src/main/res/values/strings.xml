@@ -103,5 +103,8 @@
     <string name="error_server">The server is not working right now (error %1$d)</string>
     <string name="disaster_channel">Disaster alerts</string>
     <string name="disaster_title">%1$s: disasters – %2$d</string>
+    <string name="update_channel">App updates</string>
+    <string name="update_title">Version %1$s is available</string>
+    <string name="update_text">Tap to open the download page</string>
     <string name="app_version">Version %1$s</string>
 </resources>

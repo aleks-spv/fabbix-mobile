@@ -102,5 +102,8 @@
     <string name="error_server">Сервер сейчас не работает (ошибка %1$d)</string>
     <string name="disaster_channel">Чрезвычайные проблемы</string>
     <string name="disaster_title">%1$s: чрезвычайных – %2$d</string>
+    <string name="update_channel">Обновления приложения</string>
+    <string name="update_title">Вышла версия %1$s</string>
+    <string name="update_text">Нажмите, чтобы открыть страницу загрузки</string>
     <string name="app_version">Версия %1$s</string>
 </resources>

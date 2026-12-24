@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,6 +32,9 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
     /** Disaster event ids the user was already notified about, as "serverId:eventId". */
     val notifiedEvents: Flow<Set<String>> = store.data.map { it[KEY_NOTIFIED_EVENTS].orEmpty() }
 
+    /** The app version the user was already told about. */
+    val notifiedVersion: Flow<String?> = store.data.map { it[KEY_NOTIFIED_VERSION] }
+
     suspend fun setActiveServer(serverId: Int) {
         store.edit { it[KEY_ACTIVE_SERVER] = serverId }
     }
@@ -54,11 +58,16 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
         }
     }
 
+    suspend fun setNotifiedVersion(version: String) {
+        store.edit { it[KEY_NOTIFIED_VERSION] = version }
+    }
+
     companion object {
         const val DEFAULT_REFRESH_MS = 60_000L
         private val KEY_ACTIVE_SERVER = intPreferencesKey("active_server_id")
         private val KEY_REFRESH_INTERVAL = longPreferencesKey("refresh_interval_ms")
         private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         private val KEY_NOTIFIED_EVENTS = stringSetPreferencesKey("notified_events")
+        private val KEY_NOTIFIED_VERSION = stringPreferencesKey("notified_version")
     }
 }

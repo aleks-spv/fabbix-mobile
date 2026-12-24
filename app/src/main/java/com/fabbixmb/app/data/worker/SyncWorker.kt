@@ -60,15 +60,11 @@ class SyncWorker @AssistedInject constructor(
         if (disasters.isEmpty()) {
             manager.cancel(server.id)
         } else if (disasters.any { "${server.id}:${it.eventId}" !in known }) {
-            if (!canNotify()) return
+            if (!canNotify(context)) return
             show(manager, server, disasters)
         }
         appPrefs.setNotifiedEvents(server.id, disasters.map { it.eventId })
     }
-
-    private fun canNotify() = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission") // canNotify() is checked by the caller
     private fun show(manager: NotificationManagerCompat, server: ServerEntity, disasters: List<Problem>) {
@@ -112,3 +108,7 @@ class SyncWorker @AssistedInject constructor(
         }
     }
 }
+
+internal fun canNotify(context: Context) = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+    PackageManager.PERMISSION_GRANTED
