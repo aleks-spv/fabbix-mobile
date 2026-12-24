@@ -1,8 +1,11 @@
 package com.fabbixmb.app.presentation.settings
 
+import android.app.LocaleManager
 import android.os.Build
+import android.os.LocaleList
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -71,27 +74,11 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SettingsCard(stringResource(R.string.refresh_interval)) {
-                Row(
-                    Modifier.fillMaxWidth().selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-                ) {
-                    INTERVALS.forEachIndexed { index, (ms, label) ->
-                        ToggleButton(
-                            checked = interval == ms,
-                            onCheckedChange = { viewModel.setRefreshInterval(ms) },
-                            modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                            // The default container is the colour of the card behind it.
-                            colors = ToggleButtonDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                            ),
-                            shapes = when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                INTERVALS.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            }
-                        ) { Text(stringResource(label)) }
-                    }
-                }
+                ChoiceRow(INTERVALS.map { (ms, label) -> ms to stringResource(label) }, interval, viewModel::setRefreshInterval)
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                SettingsCard(stringResource(R.string.language)) { LanguageChoice() }
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -146,6 +133,43 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+/** The system stores the choice and restarts the screen in the new language. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun LanguageChoice() {
+    val context = LocalContext.current
+    val manager = remember { context.getSystemService(LocaleManager::class.java) }
+    var selected by remember { mutableStateOf(manager.applicationLocales.let { if (it.isEmpty) "" else it[0].language }) }
+    ChoiceRow(listOf("" to stringResource(R.string.language_auto), "ru" to "Русский", "en" to "English"), selected) { tag ->
+        selected = tag
+        manager.applicationLocales = LocaleList.forLanguageTags(tag)
+    }
+}
+
+@Composable
+private fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        options.forEachIndexed { index, (value, label) ->
+            ToggleButton(
+                checked = selected == value,
+                onCheckedChange = { onSelect(value) },
+                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                // The default container is the colour of the card behind it.
+                colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                }
+            ) { Text(label, maxLines = 1) }
         }
     }
 }

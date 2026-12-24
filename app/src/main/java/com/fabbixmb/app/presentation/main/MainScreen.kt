@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,9 +43,9 @@ import com.fabbixmb.app.presentation.problems.ProblemsScreen
 import com.fabbixmb.app.presentation.problems.ProblemsViewModel
 
 enum class MainTab(@param:DrawableRes val icon: Int, @param:StringRes val labelRes: Int, val kinds: Set<CacheKind>) {
-    OVERVIEW(R.drawable.sym_dashboard, R.string.overview, setOf(CacheKind.PROBLEMS, CacheKind.HOSTS)),
-    PROBLEMS(R.drawable.sym_warning, R.string.problems, setOf(CacheKind.PROBLEMS)),
-    HOSTS(R.drawable.sym_dns, R.string.hosts, setOf(CacheKind.HOSTS))
+    OVERVIEW(R.drawable.nav_overview, R.string.overview, setOf(CacheKind.PROBLEMS, CacheKind.HOSTS)),
+    PROBLEMS(R.drawable.nav_problems, R.string.problems, setOf(CacheKind.PROBLEMS)),
+    HOSTS(R.drawable.nav_hosts, R.string.hosts, setOf(CacheKind.HOSTS))
 }
 
 @Composable
@@ -86,11 +87,12 @@ fun MainScreen(
                 item(
                     selected = tab == item,
                     onClick = { tab = item },
-                    icon = { SymbolIcon(item.icon, null) },
+                    icon = { SymbolIcon(item.icon, null, tint = Color.Unspecified) },
                     label = { Text(stringResource(item.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     badge = {
                         val count = problems?.total ?: 0
-                        if (item == MainTab.PROBLEMS && count > 0) Badge { Text(count.toString()) }
+                        // Moved aside, or it covers the exclamation mark of the icon.
+                        if (item == MainTab.PROBLEMS && count > 0) Badge(Modifier.offset(x = 9.dp)) { Text(count.toString()) }
                     }
                 )
             }
@@ -143,7 +145,7 @@ private fun MainTopBar(
     onSettings: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Column {
+    Box {
         TopAppBar(
             title = {
                 Box {
@@ -199,9 +201,9 @@ private fun MainTopBar(
                 }
             }
         )
-        // The space is reserved, so the content does not jump on every background sync.
-        Box(Modifier.fillMaxWidth().height(10.dp).padding(horizontal = 16.dp), Alignment.Center) {
-            if (syncing) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+        // Drawn over the bar, so the content does not jump on every background sync.
+        if (syncing) {
+            LinearWavyProgressIndicator(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp))
         }
     }
 }

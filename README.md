@@ -18,7 +18,8 @@ Free and open-source Android client for [Zabbix](https://www.zabbix.com/) monito
 - **Update notifications** — once a day the app asks GitHub for the latest release and tells you about each new version once
 - **Server export/import** — backup and restore server configurations (passwords excluded for security)
 - **Dark & Light themes** — Material 3 Expressive, with optional colors from the wallpaper
-- **Animated splash screen** — Android 12 and newer
+- **Animated splash screen**
+- **English and Russian** — follows the phone, or pick one in Settings on Android 13 and newer
 - **Localization** — English and Russian
 
 ## Screenshots

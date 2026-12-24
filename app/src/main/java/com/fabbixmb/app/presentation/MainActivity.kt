@@ -1,11 +1,12 @@
 package com.fabbixmb.app.presentation
 
-import android.animation.ValueAnimator
-import android.os.Build
+import android.graphics.drawable.Animatable
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewTreeObserver
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -39,22 +40,37 @@ class MainActivity : ComponentActivity() {
                 SideEffect { ready = true }
             }
         }
-        // Only a real launch shows the animated splash: not a rotation, not Android 11 and older.
-        val animated = savedInstanceState == null &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ValueAnimator.areAnimatorsEnabled()
-        holdSplash(if (animated) resources.getInteger(R.integer.splash_duration) else 0) { ready }
+        // Only on a real launch, not on a rotation.
+        val splash = if (savedInstanceState == null) addSplash() else null
+        holdFirstFrame({ ready }) { splash?.play() }
     }
 
-    /** The system removes the splash at the first drawn frame. The app keeps composing and loading behind it. */
-    private fun holdSplash(minMillis: Int, isReady: () -> Boolean) {
-        val until = SystemClock.uptimeMillis() + minMillis
+    /** Drawn by the app: not every phone shows the splash of the system, and Android 11 and older cannot animate it. */
+    private fun addSplash() = ImageView(this).also {
+        it.setImageResource(R.drawable.splash_logo)
+        it.setBackgroundResource(R.color.window_background)
+        it.scaleType = ImageView.ScaleType.CENTER
+        it.isClickable = true // Taps must not reach the screen behind it.
+        addContentView(it, ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    }
+
+    private fun ImageView.play() = postOnAnimation {
+        (drawable as Animatable).start()
+        animate().alpha(0f).setStartDelay(SPLASH_MILLIS).setDuration(200).withEndAction { (parent as ViewGroup).removeView(this) }
+    }
+
+    private fun holdFirstFrame(isReady: () -> Boolean, onReady: () -> Unit) {
         val content = findViewById<View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (!isReady() || SystemClock.uptimeMillis() < until) return false
+                if (!isReady()) return false
                 content.viewTreeObserver.removeOnPreDrawListener(this)
+                onReady()
                 return true
             }
         })
     }
 }
+
+/** The animation in splash_logo.xml takes 600 ms, the finished logo stays a little longer. */
+private const val SPLASH_MILLIS = 700L

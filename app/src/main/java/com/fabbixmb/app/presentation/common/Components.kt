@@ -6,12 +6,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -83,29 +88,34 @@ fun StatusDot(availability: HostAvailability, modifier: Modifier = Modifier) {
     )
 }
 
+/** Slimmer than the 56dp Material field, so more of the list fits on the screen. */
 @Composable
-fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        placeholder = { Text(stringResource(R.string.search)) },
-        leadingIcon = { SymbolIcon(R.drawable.sym_search, null) },
-        trailingIcon = if (query.isEmpty()) null else {
-            {
-                IconButton(onClick = { onQueryChange("") }) {
-                    SymbolIcon(R.drawable.sym_close, stringResource(R.string.clear))
+fun SearchField(query: TextFieldState, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val textStyle = MaterialTheme.typography.bodyMedium
+    BasicTextField(
+        state = query,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        textStyle = textStyle.copy(color = colors.onSurface),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        cursorBrush = SolidColor(colors.primary),
+        decorator = { input ->
+            Row(
+                Modifier.heightIn(min = 40.dp).background(colors.surfaceContainerHigh, CircleShape).padding(start = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SymbolIcon(R.drawable.sym_search, null, Modifier.size(20.dp), colors.onSurfaceVariant)
+                Box(Modifier.weight(1f).padding(horizontal = 10.dp), Alignment.CenterStart) {
+                    if (query.text.isEmpty()) Text(stringResource(R.string.search), style = textStyle, color = colors.onSurfaceVariant)
+                    input()
+                }
+                if (query.text.isNotEmpty()) {
+                    IconButton(onClick = { query.clearText() }, Modifier.size(40.dp)) {
+                        SymbolIcon(R.drawable.sym_close, stringResource(R.string.clear), Modifier.size(20.dp), colors.onSurfaceVariant)
+                    }
                 }
             }
-        },
-        singleLine = true,
-        shape = CircleShape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent
-        )
+        }
     )
 }
 

@@ -67,7 +67,7 @@ private fun ProblemsSummary(data: OverviewData, onSeverityClick: (Severity?) -> 
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 data.severityCounts.forEach { (severity, count) ->
                     val fullLabel = stringResource(severity.labelRes)
                     Surface(
@@ -81,9 +81,9 @@ private fun ProblemsSummary(data: OverviewData, onSeverityClick: (Severity?) -> 
                             Text(count.toString(), style = MaterialTheme.typography.titleMediumEmphasized)
                             Text(
                                 stringResource(severity.shortLabelRes),
-                                Modifier.padding(horizontal = 2.dp).semantics { contentDescription = fullLabel },
+                                Modifier.padding(horizontal = 1.dp).semantics { contentDescription = fullLabel },
                                 autoSize = TextAutoSize.StepBased(7.sp, MaterialTheme.typography.labelSmall.fontSize),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
                                 maxLines = 1
                             )
                         }

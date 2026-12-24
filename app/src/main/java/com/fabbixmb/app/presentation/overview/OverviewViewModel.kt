@@ -34,7 +34,7 @@ class OverviewViewModel @Inject constructor(
             OverviewData(
                 totalProblems = problems.items.size,
                 severityCounts = counts.toList().sortedByDescending { it.first.id },
-                recentProblems = problems.items.sortedByDescending { it.clock }.take(5),
+                recentProblems = problems.items.sortedByDescending { it.clock }.take(20),
                 hosts = hosts?.items?.filter { it.enabled }?.groupingBy { it.availability }?.eachCount()
             )
         }

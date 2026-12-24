@@ -45,6 +45,8 @@
     <string name="interval_30s">30 с</string>
     <string name="interval_1m">1 мин</string>
     <string name="interval_5m">5 мин</string>
+    <string name="language">Язык</string>
+    <string name="language_auto">Авто</string>
     <string name="appearance">Оформление</string>
     <string name="dynamic_color">Цвета из обоев</string>
     <string name="dynamic_color_hint">Брать палитру приложения из системы</string>

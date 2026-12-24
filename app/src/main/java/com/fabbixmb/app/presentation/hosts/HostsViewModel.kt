@@ -1,5 +1,7 @@
 package com.fabbixmb.app.presentation.hosts
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fabbixmb.app.data.local.AppPreferences
@@ -18,16 +20,13 @@ class HostsViewModel @Inject constructor(
     appPrefs: AppPreferences
 ) : ViewModel() {
 
-    private val _query = MutableStateFlow("")
-    val query = _query.asStateFlow()
+    val query = TextFieldState()
 
     val state: StateFlow<HostsState?> = combine(
-        appPrefs.activeServerId.filterNotNull().flatMapLatest(zabbixRepo::hosts), _query
+        appPrefs.activeServerId.filterNotNull().flatMapLatest(zabbixRepo::hosts), snapshotFlow { query.text.trim().toString() }
     ) { hosts, query ->
-        hosts?.items?.let { all -> HostsState(all.size, all.filter { it.matches(query.trim()) }) }
+        hosts?.items?.let { all -> HostsState(all.size, all.filter { it.matches(query) }) }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    fun setQuery(query: String) { _query.value = query }
 
     private fun Host.matches(query: String) = query.isEmpty() ||
         visibleName.contains(query, ignoreCase = true) ||

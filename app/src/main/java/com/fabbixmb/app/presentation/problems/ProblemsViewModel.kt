@@ -1,5 +1,7 @@
 package com.fabbixmb.app.presentation.problems
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fabbixmb.app.data.local.AppPreferences
@@ -33,26 +35,24 @@ class ProblemsViewModel @Inject constructor(
     private val _severity = MutableStateFlow<Severity?>(null)
     val severity = _severity.asStateFlow()
 
-    private val _query = MutableStateFlow("")
-    val query = _query.asStateFlow()
+    val query = TextFieldState()
 
     private val _ack = MutableStateFlow(AckState())
     val ack = _ack.asStateFlow()
 
     val state: StateFlow<ProblemsState?> = combine(
-        appPrefs.activeServerId.filterNotNull().flatMapLatest(zabbixRepo::problems), _severity, _query
+        appPrefs.activeServerId.filterNotNull().flatMapLatest(zabbixRepo::problems), _severity, snapshotFlow { query.text.trim().toString() }
     ) { problems, severity, query ->
         problems?.items?.let { all ->
             ProblemsState(
                 total = all.size,
                 counts = all.groupingBy { it.severity }.eachCount(),
-                visible = all.filter { (severity == null || it.severity == severity) && it.matches(query.trim()) }
+                visible = all.filter { (severity == null || it.severity == severity) && it.matches(query) }
             )
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setSeverity(severity: Severity?) { _severity.value = severity }
-    fun setQuery(query: String) { _query.value = query }
     fun clearAckError() { _ack.update { it.copy(error = null) } }
 
     fun acknowledge(problem: Problem) {

@@ -25,15 +25,14 @@ import com.fabbixmb.app.presentation.common.*
 @Composable
 fun HostsScreen(sync: SyncUi, viewModel: HostsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val query by viewModel.query.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
-        SearchField(query, viewModel::setQuery)
+        SearchField(viewModel.query)
         SyncedContent(state, sync) { data ->
             if (data.visible.isEmpty()) {
                 EmptyList(data.total == 0, R.string.no_hosts, R.drawable.sym_dns)
             } else {
-                CardGrid {
+                CardGrid(filter = viewModel.query.text.toString()) {
                     items(data.visible, key = { it.hostId }) { HostCard(it, Modifier.animateItem()) }
                 }
             }

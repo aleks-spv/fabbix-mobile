@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,19 +24,21 @@ import com.fabbixmb.app.R
 import com.fabbixmb.app.domain.model.Problem
 import com.fabbixmb.app.domain.model.Severity
 import com.fabbixmb.app.presentation.common.*
+import com.fabbixmb.app.theme.OnSeverity
 
 @Composable
 fun ProblemsScreen(sync: SyncUi, viewModel: ProblemsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val severity by viewModel.severity.collectAsStateWithLifecycle()
-    val query by viewModel.query.collectAsStateWithLifecycle()
     val ack by viewModel.ack.collectAsStateWithLifecycle()
     var openedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        SearchField(query, viewModel::setQuery)
+        SearchField(viewModel.query)
         state?.let { SeverityFilter(it, severity, viewModel::setSeverity) }
-        SyncedContent(state, sync) { data -> ProblemList(data, onClick = { openedId = it.eventId }) }
+        SyncedContent(state, sync) { data ->
+            ProblemList(data, onClick = { openedId = it.eventId }, filter = severity to viewModel.query.text.toString())
+        }
     }
 
     // Looked up by id, so the sheet follows background syncs and closes when the problem is gone.
@@ -74,12 +79,12 @@ private fun SeverityFilter(state: ProblemsState, selected: Severity?, onSelect: 
 }
 
 @Composable
-fun ProblemList(state: ProblemsState, onClick: (Problem) -> Unit) {
+fun ProblemList(state: ProblemsState, onClick: (Problem) -> Unit, filter: Any? = null) {
     if (state.visible.isEmpty()) {
         EmptyList(state.total == 0, R.string.no_problems, R.drawable.sym_task_alt)
         return
     }
-    CardGrid {
+    CardGrid(filter) {
         items(state.visible, key = { it.eventId }) { problem ->
             ProblemCard(problem, onClick = { onClick(problem) }, modifier = Modifier.animateItem())
         }
@@ -89,6 +94,7 @@ fun ProblemList(state: ProblemsState, onClick: (Problem) -> Unit) {
 @Composable
 fun ProblemCard(problem: Problem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val severityLabel = stringResource(problem.severity.labelRes)
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -98,41 +104,52 @@ fun ProblemCard(problem: Problem, onClick: () -> Unit, modifier: Modifier = Modi
         Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(6.dp).fillMaxHeight().background(problem.severity.color))
             Column(
-                Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SeverityBadge(problem.severity)
-                    if (problem.acknowledged) {
-                        Spacer(Modifier.width(8.dp))
-                        SymbolIcon(
-                            R.drawable.sym_task_alt, stringResource(R.string.acknowledged),
-                            Modifier.size(18.dp), MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
+                Row {
+                    Text(
+                        problem.name,
+                        Modifier.weight(1f).alignByBaseline(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         context.formatDuration(problem.clock),
-                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        Modifier.alignByBaseline(),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    problem.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (problem.hosts.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(problem.severity.shortLabelRes),
+                        Modifier
+                            .background(problem.severity.color, CircleShape)
+                            .padding(horizontal = 6.dp)
+                            .semantics { contentDescription = severityLabel },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OnSeverity,
+                        maxLines = 1
+                    )
                     Text(
                         problem.hosts.joinToString { host ->
                             listOf(host.name, host.address).filter { it.isNotEmpty() }.distinct().joinToString(" · ")
                         },
+                        Modifier.weight(1f).padding(horizontal = 8.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (problem.acknowledged) {
+                        SymbolIcon(
+                            R.drawable.sym_task_alt, stringResource(R.string.acknowledged),
+                            Modifier.size(16.dp), MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }

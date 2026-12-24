@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Length of drawable/splash_logo.xml, ms. -->
-    <integer name="splash_duration">600</integer>
-</resources>

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#101112</color>
+    <color name="nav_icon_body">#33333F</color>
+    <color name="nav_icon_accent">#D3202B</color>
 </resources>
