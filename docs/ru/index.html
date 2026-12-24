@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fabbix Mobile: бесплатное приложение Zabbix для Android</title>
+<meta name="description" content="Приложение для Zabbix на Android с открытым кодом. Проблемы по важности, доступность узлов, несколько серверов и уведомления об авариях. Zabbix 6.0 и новее.">
+<link rel="canonical" href="https://aleks-spv.github.io/fabbix-mobile/ru/">
+<link rel="alternate" hreflang="en" href="https://aleks-spv.github.io/fabbix-mobile/">
+<link rel="alternate" hreflang="ru" href="https://aleks-spv.github.io/fabbix-mobile/ru/">
+<link rel="alternate" hreflang="x-default" href="https://aleks-spv.github.io/fabbix-mobile/">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbf8ff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fabbix Mobile: бесплатное приложение Zabbix для Android">
+<meta property="og:description" content="Приложение для Zabbix на Android с открытым кодом. Проблемы по важности, доступность узлов, несколько серверов и уведомления об авариях. Zabbix 6.0 и новее.">
+<meta property="og:url" content="https://aleks-spv.github.io/fabbix-mobile/ru/">
+<meta property="og:image" content="https://aleks-spv.github.io/fabbix-mobile/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/sofia-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Fabbix Mobile",
+  "description": "Приложение для Zabbix на Android с открытым кодом. Проблемы по важности, доступность узлов, несколько серверов и уведомления об авариях. Zabbix 6.0 и новее.",
+  "url": "https://aleks-spv.github.io/fabbix-mobile/ru/",
+  "image": "https://aleks-spv.github.io/fabbix-mobile/img/og.png",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Android 8.0+",
+  "inLanguage": [
+    "en",
+    "ru"
+  ],
+  "downloadUrl": "https://github.com/aleks-spv/fabbix-mobile/releases/latest",
+  "license": "https://github.com/aleks-spv/fabbix-mobile/blob/main/LICENSE",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="./"><img src="../logo.svg" width="40" height="40" alt="">Fabbix Mobile</a>
+  <a href="https://github.com/aleks-spv/fabbix-mobile">GitHub</a>
+  <a href="../" hreflang="en" lang="en">English</a>
+</header>
+<main>
+<section class="hero">
+  <svg class="pulse" viewBox="0 0 1440 208" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M-20 120H560L600 60L655 190L695 120H1460"/></svg>
+  <div class="wrap">
+    <div>
+      <h1><span>Бесплатное приложение Zabbix для Android</span> Узнайте, что упало, не открывая ноутбук</h1>
+      <p>Fabbix Mobile показывает проблемы и узлы ваших серверов Zabbix так, чтобы их было удобно читать с телефона.</p>
+      <a class="button" href="https://github.com/aleks-spv/fabbix-mobile/releases/latest">Скачать APK</a>
+      <p class="note">Android 8 и новее, около 2,5 МБ.</p>
+    </div>
+    <div class="pair">
+      <div class="phone"><img src="../img/ru-overview.png" width="822" height="1782" alt="Обзор: 12 проблем по важности, 23 узла по доступности"></div>
+      <div class="phone"><img src="../img/ru-dark.png" width="822" height="1782" alt="Тот же обзор в тёмной теме"></div>
+    </div>
+  </div>
+</section>
+<section class="wrap scale">
+  <h2>Знакомая шкала важности</h2>
+  <ol>
+    <li style="--c: #e45959">Чрезвычайная</li>
+    <li style="--c: #e97659">Высокая</li>
+    <li style="--c: #ffa059">Средняя</li>
+    <li style="--c: #ffc859">Предупреждение</li>
+    <li style="--c: #7499ff">Информация</li>
+    <li style="--c: #97aab3">Не классифицировано</li>
+  </ol>
+  <p>Цвета и уровни те же, что в Zabbix. Нажмите на уровень в обзоре, и останутся только его проблемы. О чрезвычайной проблеме, которую никто не подтвердил, придёт уведомление: приложение проверяет их в фоне примерно раз в 15 минут.</p>
+</section>
+<section class="wrap row">
+  <div>
+    <h2>Связь плохая, экран на месте</h2>
+    <p>Приложение хранит на телефоне последние загруженные проблемы и узлы и открывается с этой копии. Новые данные заменят её, когда скачаются. Если сервер недоступен, сохранённый список всё равно перед вами.</p>
+  </div>
+  <div class="phone"><img src="../img/ru-problems.png" width="822" height="1782" alt="Список проблем с поиском и фильтром по важности" loading="lazy"></div>
+</section>
+<section class="wrap row flip">
+  <div>
+    <h2>Нажали на строку, IP скопирован</h2>
+    <p>Откройте узел: там интерфейсы, DNS-имя, прокси, группы, шаблоны и макросы. Любая строка копируется одним нажатием, сразу в SSH-клиент или в заявку.</p>
+  </div>
+  <div class="phone"><img src="../img/ru-host.png" width="822" height="1782" alt="Карточка узла: адреса, группы и шаблоны с кнопками копирования" loading="lazy"></div>
+</section>
+<section class="facts">
+  <div class="wrap">
+    <h2>Перед установкой</h2>
+    <dl>
+      <div><dt>Версия Zabbix</dt><dd>6.0 LTS и новее. На сервер ничего ставить не нужно.</dd></div>
+      <div><dt>Несколько серверов</dt><dd>Добавьте все и переключайтесь вверху экрана.</dd></div>
+      <div><dt>Самоподписанный сертификат</dt><dd>Разрешается для каждого сервера отдельно, галочкой «Игнорировать SSL».</dd></div>
+      <div><dt>Пароли</dt><dd>Зашифрованы на телефоне ключом из Android Keystore.</dd></div>
+      <div><dt>Цена</dt><dd>Бесплатно, исходный код под лицензией MIT.</dd></div>
+      <div><dt>Языки и темы</dt><dd>Русский и английский, светлая и тёмная.</dd></div>
+    </dl>
+  </div>
+</section>
+<section class="wrap steps">
+  <h2>Три шага до списка проблем</h2>
+  <ol>
+    <li><h3>Скачайте APK</h3><p>Возьмите самый новый файл на странице релизов GitHub.</p></li>
+    <li><h3>Разрешите установку</h3><p>Android один раз спросит, можно ли браузеру ставить приложения.</p></li>
+    <li><h3>Добавьте сервер</h3><p>Введите его https-адрес и свой логин и пароль от Zabbix.</p></li>
+  </ol>
+</section>
+<section class="wrap faq">
+  <h2>Вопросы</h2>
+  <div class="list">
+    <div><h3>Это официальное приложение Zabbix?</h3><p>Нет. Fabbix Mobile — независимый проект с открытым кодом.</p></div>
+    <div><h3>Куда уходят мои данные?</h3><p>Приложение обращается к вашим серверам Zabbix. Ещё раз в сутки оно спрашивает у GitHub, не вышла ли новая версия.</p></div>
+    <div><h3>Есть ли оно в Google Play?</h3><p>Пока нет. Подписанные APK лежат на GitHub, о каждой новой версии приложение сообщит само.</p></div>
+    <div><h3>Можно ли подтверждать проблемы?</h3><p>Да, в карточке проблемы, если у вашего пользователя Zabbix есть на это права.</p></div>
+    <div><h3>Работает ли с адресами http?</h3><p>Нет, адрес сервера должен быть https. По обычному http пароль шёл бы по сети открытым текстом.</p></div>
+    <div><h3>Работает ли в локальной сети?</h3><p>Да. Нужно, чтобы телефон видел сервер, например по Wi-Fi или через VPN.</p></div>
+  </div>
+</section>
+</main>
+<div class="end">
+  <div class="wrap">
+    <div>
+      <h2>Ваш Zabbix всегда в кармане</h2>
+      <a class="button" href="https://github.com/aleks-spv/fabbix-mobile/releases/latest">Скачать APK</a>
+    </div>
+    <img class="mark" src="../logo.svg" width="240" height="240" alt="" loading="lazy">
+  </div>
+  <footer class="wrap">
+    <p>Zabbix — товарный знак Zabbix SIA. Проект не связан с Zabbix SIA. <a href="https://github.com/aleks-spv/fabbix-mobile">Исходный код</a>, <a href="https://github.com/aleks-spv/fabbix-mobile/issues">сообщить об ошибке</a>.</p>
+  </footer>
+</div>
+</body>
+</html>
